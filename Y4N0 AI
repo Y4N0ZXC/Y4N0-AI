@@ -1,0 +1,504 @@
+-- Y4N0 AI v2.0 - Fixed Loadstring, Smaller UI & Full ESP
+local player = game:GetService("Players").LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Name = "Y4N0_AI"
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local SIDE = Color3.fromRGB(0, 160, 209)
+local BG = Color3.fromRGB(28, 28, 35)
+local DARK = Color3.fromRGB(20, 20, 28)
+
+-- ========== TOGGLE BUTTON (TOP CENTER) ==========
+local toggle = Instance.new("ImageButton")
+toggle.Size = UDim2.new(0, 48, 0, 48)
+toggle.Position = UDim2.new(0.5, -24, 0, 15)
+toggle.BackgroundColor3 = SIDE
+toggle.BorderSizePixel = 0
+toggle.Image = "rbxassetid://3926305904"
+toggle.ImageColor3 = Color3.fromRGB(255,255,255)
+toggle.Parent = gui
+local iconText = Instance.new("TextLabel")
+iconText.Size = UDim2.new(1,0,1,0)
+iconText.Text = "🤖"
+iconText.TextColor3 = Color3.fromRGB(255,255,255)
+iconText.TextSize = 24
+iconText.BackgroundTransparency = 1
+iconText.Font = Enum.Font.GothamBold
+iconText.Parent = toggle
+
+-- ========== MAIN PANEL (SMALLER) ==========
+local panel = Instance.new("Frame")
+panel.Size = UDim2.new(0, 320, 0, 460)
+panel.Position = UDim2.new(0.5, -160, 0.5, -230)
+panel.BackgroundColor3 = BG
+panel.BorderSizePixel = 0
+panel.Visible = false
+panel.Parent = gui
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = UDim.new(0, 16)
+panelCorner.Parent = panel
+
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1,0,0,34)
+header.BackgroundColor3 = SIDE
+header.BorderSizePixel = 0
+header.Parent = panel
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 16)
+headerCorner.Parent = header
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,-100,1,0)
+title.Position = UDim2.new(0,10,0,0)
+title.Text = "Y4N0 AI"
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.BackgroundTransparency = 1
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Font = Enum.Font.GothamBold
+title.TextSize = 12
+title.Parent = header
+
+-- Mode selector button
+local modeBtn = Instance.new("TextButton")
+modeBtn.Size = UDim2.new(0, 75, 0, 24)
+modeBtn.Position = UDim2.new(1, -110, 0.5, -12)
+modeBtn.BackgroundColor3 = Color3.fromRGB(0,0,0,0.5)
+modeBtn.Text = "Mode: instant"
+modeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+modeBtn.TextSize = 9
+modeBtn.Font = Enum.Font.GothamBold
+modeBtn.BorderSizePixel = 0
+modeBtn.Parent = header
+local modeCorner = Instance.new("UICorner")
+modeCorner.CornerRadius = UDim.new(0, 12)
+modeCorner.Parent = modeBtn
+
+local close = Instance.new("TextButton")
+close.Size = UDim2.new(0,28,1,0)
+close.Position = UDim2.new(1,-30,0,0)
+close.Text = "✕"
+close.TextColor3 = Color3.fromRGB(255,255,255)
+close.BackgroundTransparency = 1
+close.Font = Enum.Font.GothamBold
+close.TextSize = 14
+close.Parent = header
+close.MouseButton1Click:Connect(function() panel.Visible = false end)
+
+-- Mode cycling
+local modes = {"instant", "expert", "think", "support"}
+local currentModeIndex = 1
+local function updateModeButton() modeBtn.Text = "Mode: " .. modes[currentModeIndex] end
+modeBtn.MouseButton1Click:Connect(function()
+    currentModeIndex = currentModeIndex % #modes + 1
+    updateModeButton()
+end)
+updateModeButton()
+
+-- Chat display
+local chatFrame = Instance.new("ScrollingFrame")
+chatFrame.Size = UDim2.new(0.94, 0, 0, 310)
+chatFrame.Position = UDim2.new(0.03, 0, 0, 42)
+chatFrame.BackgroundColor3 = DARK
+chatFrame.BorderSizePixel = 0
+chatFrame.ScrollBarThickness = 4
+chatFrame.CanvasSize = UDim2.new(0,0,0,0)
+chatFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+chatFrame.Parent = panel
+local chatCorner = Instance.new("UICorner")
+chatCorner.CornerRadius = UDim.new(0, 12)
+chatCorner.Parent = chatFrame
+
+local output = Instance.new("TextLabel")
+output.Size = UDim2.new(1, -12, 0, 0)
+output.Position = UDim2.new(0, 6, 0, 4)
+output.Text = "🤖 Y4N0 AI ready."
+output.TextColor3 = Color3.fromRGB(220,220,220)
+output.TextWrapped = true
+output.TextXAlignment = Enum.TextXAlignment.Left
+output.BackgroundTransparency = 1
+output.Font = Enum.Font.SourceSans
+output.TextSize = 11
+output.Parent = chatFrame
+output:GetPropertyChangedSignal("TextBounds"):Connect(function()
+    chatFrame.CanvasSize = UDim2.new(0,0,0,output.TextBounds.Y + 12)
+end)
+
+local inputRow = Instance.new("Frame")
+inputRow.Size = UDim2.new(0.94, 0, 0, 36)
+inputRow.Position = UDim2.new(0.03, 0, 0, 360)
+inputRow.BackgroundTransparency = 1
+inputRow.Parent = panel
+
+local inputBox = Instance.new("TextBox")
+inputBox.Size = UDim2.new(0.72, -5, 1, 0)
+inputBox.Position = UDim2.new(0,0,0,0)
+inputBox.BackgroundColor3 = Color3.fromRGB(45,45,55)
+inputBox.TextColor3 = Color3.fromRGB(255,255,255)
+inputBox.PlaceholderText = "Ask me..."
+inputBox.ClearTextOnFocus = false
+inputBox.Font = Enum.Font.SourceSans
+inputBox.TextSize = 12
+inputBox.Parent = inputRow
+local inputCorner = Instance.new("UICorner")
+inputCorner.CornerRadius = UDim.new(0, 18)
+inputCorner.Parent = inputBox
+
+local send = Instance.new("TextButton")
+send.Size = UDim2.new(0.26, 0, 1, 0)
+send.Position = UDim2.new(0.74, 0, 0, 0)
+send.BackgroundColor3 = SIDE
+send.Text = "➤"
+send.TextColor3 = Color3.fromRGB(255,255,255)
+send.TextSize = 14
+send.Font = Enum.Font.GothamBold
+send.BorderSizePixel = 0
+send.Parent = inputRow
+local sendCorner = Instance.new("UICorner")
+sendCorner.CornerRadius = UDim.new(0, 18)
+sendCorner.Parent = send
+
+local copyBtn = Instance.new("TextButton")
+copyBtn.Size = UDim2.new(0.94, 0, 0, 26)
+copyBtn.Position = UDim2.new(0.03, 0, 0, 404)
+copyBtn.BackgroundColor3 = Color3.fromRGB(70,70,85)
+copyBtn.Text = "📋 COPY LAST"
+copyBtn.TextColor3 = Color3.fromRGB(255,255,255)
+copyBtn.TextSize = 10
+copyBtn.Font = Enum.Font.Gotham
+copyBtn.BorderSizePixel = 0
+copyBtn.Parent = panel
+local copyCorner = Instance.new("UICorner")
+copyCorner.CornerRadius = UDim.new(0, 10)
+copyCorner.Parent = copyBtn
+
+-- Dragging
+local dragStart, startPos, dragging = nil, nil, false
+header.InputBegan:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = i.Position
+        startPos = panel.Position
+    end
+end)
+header.InputEnded:Connect(function(i)
+    if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+end)
+header.InputChanged:Connect(function(i)
+    if dragging and i.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = i.Position - dragStart
+        panel.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+toggle.MouseButton1Click:Connect(function()
+    panel.Visible = not panel.Visible
+end)
+
+-- ========== THE CORE (Pure Lua, No API) ==========
+local lastCode = ""
+local conversation = {}  -- memory of user messages (last 5)
+local function addToMemory(msg) table.insert(conversation, msg); if #conversation > 5 then table.remove(conversation,1) end end
+
+-- Utility: check if string contains any of a list of words
+local function containsAny(str, words)
+    local lower = string.lower(str)
+    for _, w in ipairs(words) do if lower:find(w,1,true) then return true end end
+    return false
+end
+
+-- ========== UPDATED SCRIPT TEMPLATES (including working ESP) ==========
+local function getFlyScript() return [[-- Fly Script (Hold Space)
+local plr = game.Players.LocalPlayer
+local char = plr.Character or plr.CharacterAdded:Wait()
+local hrp = char:WaitForChild("HumanoidRootPart")
+local flying = false
+local bv = nil
+game:GetService("UserInputService").InputBegan:Connect(function(inp)
+    if inp.KeyCode == Enum.KeyCode.Space then
+        flying = not flying
+        if flying then
+            bv = Instance.new("BodyVelocity")
+            bv.Velocity = Vector3.new(0, 50, 0)
+            bv.Parent = hrp
+        else
+            if bv then bv:Destroy() end
+        end
+    end
+end)]] end
+
+local function getAutoCollectScript() return [[-- Auto Collect Coins/Items
+local player = game.Players.LocalPlayer
+local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+if not hrp then player.CharacterAdded:Wait(); hrp = player.Character.HumanoidRootPart end
+game:GetService("RunService").Heartbeat:Connect(function()
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and (obj.Name:lower():find("coin") or obj.Name:lower():find("token") or obj.Name:lower():find("part")) then
+            if (obj.Position - hrp.Position).Magnitude < 25 then
+                firetouchinterest(hrp, obj, 0)
+                firetouchinterest(hrp, obj, 1)
+            end
+        end
+    end
+end)]] end
+
+local function getAutoFarmScript() return [[-- Auto Farm (attack nearest NPC)
+local player = game.Players.LocalPlayer
+local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+if not hrp then player.CharacterAdded:Wait(); hrp = player.Character.HumanoidRootPart end
+local function getNearestNPC()
+    local nearest, dist = nil, math.huge
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("Model") and obj:FindFirstChild("Humanoid") and obj ~= player.Character then
+            local pos = obj:FindFirstChild("HumanoidRootPart") and obj.HumanoidRootPart.Position or (obj.PrimaryPart and obj.PrimaryPart.Position)
+            if pos then
+                local d = (pos - hrp.Position).Magnitude
+                if d < dist then dist = d; nearest = obj end
+            end
+        end
+    end
+    return nearest
+end
+game:GetService("RunService").Heartbeat:Connect(function()
+    local target = getNearestNPC()
+    if target and target:FindFirstChild("HumanoidRootPart") then
+        hrp.CFrame = CFrame.new(hrp.Position, target.HumanoidRootPart.Position)
+        local remote = game:GetService("ReplicatedStorage"):FindFirstChild("Attack")
+        if remote then remote:FireServer(target) end
+    end
+end)]] end
+
+local function getAutoKillScript() return [[-- Auto Kill Players (nearest)
+local player = game.Players.LocalPlayer
+local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+if not hrp then player.CharacterAdded:Wait(); hrp = player.Character.HumanoidRootPart end
+local function getNearestPlayer()
+    local nearest, dist = nil, math.huge
+    for _, p in pairs(game.Players:GetPlayers()) do
+        if p ~= player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+            local d = (p.Character.HumanoidRootPart.Position - hrp.Position).Magnitude
+            if d < dist then dist = d; nearest = p end
+        end
+    end
+    return nearest
+end
+game:GetService("RunService").Heartbeat:Connect(function()
+    local target = getNearestPlayer()
+    if target then
+        local remote = game:GetService("ReplicatedStorage"):FindFirstChild("Damage")
+        if remote then remote:FireServer(target) end
+    end
+end)]] end
+
+local function getTeleportScript() return [[-- Teleport to Mouse Click
+local plr = game.Players.LocalPlayer
+local mouse = plr:GetMouse()
+mouse.Button1Down:Connect(function()
+    if mouse.Target then
+        plr.Character.HumanoidRootPart.CFrame = CFrame.new(mouse.Hit.p)
+    end
+end)]] end
+
+--[[ ========== UPDATED: FULL ESP WITH HIGHLIGHTING ========== ]]
+local function getESPScript()
+    return [[-- Full ESP Script (Highlights & Name Tags)
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+local function addHighlight(player)
+    if player == localPlayer then return end
+    local character = player.Character
+    if not character then return end
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "ESP_Highlight"
+    highlight.Parent = character
+    highlight.FillColor = Color3.fromRGB(255, 0, 0)
+    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+    highlight.FillTransparency = 0.5
+    highlight.Adornee = character
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "ESP_NameTag"
+    billboard.Parent = character:FindFirstChild("Head") or character
+    billboard.Size = UDim2.new(0, 100, 0, 20)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    local nameLabel = Instance.new("TextLabel")
+    nameLabel.Parent = billboard
+    nameLabel.Size = UDim2.new(1, 0, 1, 0)
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.Text = player.Name
+    nameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+    nameLabel.TextStrokeTransparency = 0.5
+    nameLabel.TextScaled = true
+end
+local function removeESP(player)
+    local character = player.Character
+    if character then
+        local highlight = character:FindFirstChild("ESP_Highlight")
+        if highlight then highlight:Destroy() end
+        local nameTag = character:FindFirstChild("ESP_NameTag")
+        if nameTag then nameTag:Destroy() end
+    end
+end
+for _, player in pairs(Players:GetPlayers()) do
+    task.spawn(function() addHighlight(player) end)
+end
+Players.PlayerAdded:Connect(addHighlight)
+Players.PlayerRemoving:Connect(removeESP)
+local function onCharacterAdded(character, player)
+    task.wait(1)
+    addHighlight(player)
+end
+for _, player in pairs(Players:GetPlayers()) do
+    if player.Character then
+        onCharacterAdded(player.Character, player)
+    end
+    player.CharacterAdded:Connect(function(character)
+        onCharacterAdded(character, player)
+    end)
+end
+print("ESP loaded successfully!")
+]]
+end
+
+local function getInfiniteJumpScript() return [[-- Infinite Jump
+local plr = game.Players.LocalPlayer
+local char = plr.Character or plr.CharacterAdded:Wait()
+local humanoid = char:WaitForChild("Humanoid")
+game:GetService("UserInputService").JumpRequest:Connect(function()
+    if humanoid then
+        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)]] end
+
+local function getSpeedScript() return [[-- Speed Boost (Hold LeftShift)
+local plr = game.Players.LocalPlayer
+local char = plr.Character or plr.CharacterAdded:Wait()
+local hrp = char:WaitForChild("HumanoidRootPart")
+local bv = Instance.new("BodyVelocity")
+bv.Parent = hrp
+game:GetService("UserInputService").InputBegan:Connect(function(inp)
+    if inp.KeyCode == Enum.KeyCode.LeftShift then
+        bv.Velocity = hrp.CFrame.LookVector * 200
+    end
+end)
+game:GetService("UserInputService").InputEnded:Connect(function(inp)
+    if inp.KeyCode == Enum.KeyCode.LeftShift then
+        bv.Velocity = Vector3.new(0,0,0)
+    end
+end)]] end
+
+local function getAntiAFKScript() return [[-- Anti-AFK
+local vu = game:GetService("VirtualUser")
+game:GetService("Players").LocalPlayer.Idled:Connect(function()
+    vu:Button2Down(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+    wait(1)
+    vu:Button2Up(Vector2.new(0,0), workspace.CurrentCamera.CFrame)
+end)]] end
+
+local function getGUIScript() return [[-- Basic GUI with Button
+local player = game.Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Parent = player:WaitForChild("PlayerGui")
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 200, 0, 100)
+frame.Position = UDim2.new(0.5, -100, 0.5, -50)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,40)
+frame.Parent = gui
+local btn = Instance.new("TextButton")
+btn.Size = UDim2.new(0.8,0,0,30)
+btn.Position = UDim2.new(0.1,0,0.3,0)
+btn.Text = "Click Me"
+btn.Parent = frame
+btn.MouseButton1Click:Connect(function()
+    print("Button clicked!")
+end)]] end
+
+-- Fallback: combine scripts if multiple requests
+local function combineScripts(types)
+    local scripts = {}
+    if types.fly then table.insert(scripts, getFlyScript()) end
+    if types.collect then table.insert(scripts, getAutoCollectScript()) end
+    if types.farm then table.insert(scripts, getAutoFarmScript()) end
+    if types.kill then table.insert(scripts, getAutoKillScript()) end
+    if types.teleport then table.insert(scripts, getTeleportScript()) end
+    if types.esp then table.insert(scripts, getESPScript()) end
+    if types.infjump then table.insert(scripts, getInfiniteJumpScript()) end
+    if types.speed then table.insert(scripts, getSpeedScript()) end
+    if types.antiafk then table.insert(scripts, getAntiAFKScript()) end
+    if types.gui then table.insert(scripts, getGUIScript()) end
+    if #scripts == 0 then return nil end
+    return table.concat(scripts, "\n\n-- ========== NEXT SCRIPT ==========\n\n")
+end
+
+-- Natural language parsing (detects multiple intents)
+local function parseRequest(msg)
+    local lower = string.lower(msg)
+    local types = {fly=false, collect=false, farm=false, kill=false, teleport=false, esp=false, infjump=false, speed=false, antiafk=false, gui=false}
+    if containsAny(lower, {"fly", "flying"}) then types.fly = true end
+    if containsAny(lower, {"collect", "coin", "token", "auto collect"}) then types.collect = true end
+    if containsAny(lower, {"farm", "auto farm", "attack npc"}) then types.farm = true end
+    if containsAny(lower, {"kill", "auto kill", "kill players"}) then types.kill = true end
+    if containsAny(lower, {"teleport", "tp", "click teleport"}) then types.teleport = true end
+    if containsAny(lower, {"esp", "wallhack", "highlight", "see through walls"}) then types.esp = true end
+    if containsAny(lower, {"infinite jump", "inf jump", "unlimited jump"}) then types.infjump = true end
+    if containsAny(lower, {"speed", "boost", "run fast"}) then types.speed = true end
+    if containsAny(lower, {"anti%-afk", "anti afk", "no afk"}) then types.antiafk = true end
+    if containsAny(lower, {"gui", "button", "interface"}) then types.gui = true end
+    return types
+end
+
+-- Main generation function
+local function generateScript(msg)
+    local types = parseRequest(msg)
+    local script = combineScripts(types)
+    if script then
+        lastCode = script
+        return script
+    end
+    -- If no specific type found, try to explain or give a generic script
+    if containsAny(string.lower(msg), {"how", "explain", "what is"}) then
+        return "-- I can generate scripts for: fly, auto collect, auto farm, auto kill, teleport, ESP, infinite jump, speed, anti-afk, GUI. Ask me to 'make a fly script' or 'create auto farm'."
+    else
+        return "-- I didn't understand. Try: 'make a fly script', 'create auto collect', 'teleport script', 'ESP', 'infinite jump', 'speed boost', 'anti-afk', 'GUI with button'."
+    end
+end
+
+-- Personality and mode wrappers
+local function instantResponse(prompt) return "```lua\n" .. generateScript(prompt) .. "\n```" end
+local function expertResponse(prompt)
+    local script = generateScript(prompt)
+    return "**Expert analysis**:\n" .. script .. "\n\nThis script uses Roblox services efficiently. You can adjust distances and keybinds as needed."
+end
+local function thinkResponse(prompt)
+    local script = generateScript(prompt)
+    return "**Step-by-step**:\n1. You requested: " .. prompt .. "\n2. I identified the script type(s).\n3. Generated code using RunService or UserInputService.\n4. Here is the final code:\n```lua\n" .. script .. "\n```"
+end
+local function supportResponse(prompt)
+    local script = generateScript(prompt)
+    return "=== SUPPORT MODE ===\n**Script:**\n```lua\n" .. script .. "\n```\n**Analysis:** Efficient and safe to use.\n**Reasoning:** Detected keywords and built the script.\n**Tip:** You can combine multiple scripts by asking 'make fly and auto collect'."
+end
+
+local function getFinalResponse(msg)
+    addToMemory(msg)
+    local mode = modes[currentModeIndex]
+    if mode == "instant" then return instantResponse(msg)
+    elseif mode == "expert" then return expertResponse(msg)
+    elseif mode == "think" then return thinkResponse(msg)
+    elseif mode == "support" then return supportResponse(msg)
+    else return instantResponse(msg) end
+end
+
+local function sendMessage()
+    local msg = inputBox.Text
+    if msg == "" then return end
+    inputBox.Text = ""
+    local old = output.Text
+    local reply = getFinalResponse(msg)
+    output.Text = old .. "\n\n> " .. msg .. "\n\n🤖 " .. reply .. "\n\n"
+    chatFrame.CanvasPosition = Vector2.new(0, 99999)
+end
+
+send.MouseButton1Click:Connect(sendMessage)
+inputBox.FocusLost:Connect(function(enter) if enter then sendMessage() end end)
+
+copyBtn.MouseButton1Click:Connect(function()
+    if lastCode and lastCode ~= "" then
+        pcall(func
